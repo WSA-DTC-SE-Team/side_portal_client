@@ -11,7 +11,6 @@ import {
   Layers2,
   LoaderCircle,
   Plus,
-  Search,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
@@ -44,15 +43,9 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/Table";
+import { SearchFilter } from "@/components/shared/SearchFilter";
+import { DataTable } from "@/components/shared/DataTable";
+import { SplitLayoutPreview } from "@/app/ui-preview/SplitLayoutPreview";
 import { Textarea } from "@/components/ui/Textarea";
 
 const colors = [
@@ -200,11 +193,15 @@ function Section({
 
 export function UIPreview() {
   const [query, setQuery] = useState("");
+  const [draftQuery, setDraftQuery] = useState("");
+  const [draftCategory, setDraftCategory] = useState("all");
   const [category, setCategory] = useState("all");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [showRowNumber, setShowRowNumber] = useState(true);
+  const [hasRowSelection, setHasRowSelection] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
 
   const filtered = items.filter(
@@ -214,10 +211,6 @@ export function UIPreview() {
         .includes(query.trim().toLowerCase()) &&
       (category === "all" || item.category === category),
   );
-  const allSelected =
-    filtered.length > 0 &&
-    filtered.every((item) => selected.includes(item.name));
-  const someSelected = filtered.some((item) => selected.includes(item.name));
 
   function validate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -316,6 +309,7 @@ export function UIPreview() {
               ["forms", "입력 폼"],
               ["table", "테이블"],
               ["feedback", "상태 UI"],
+              ["split-layout", "분할 레이아웃"],
             ].map(([id, label]) => (
               <a
                 key={id}
@@ -602,6 +596,47 @@ export function UIPreview() {
           title="테이블"
           description="얇은 구분선과 48px 행 높이로 편안한 정보 밀도를 유지합니다."
         >
+          <SearchFilter
+            title="컴포넌트 조회조건"
+            onSubmit={() => {
+              setQuery(draftQuery);
+              setCategory(draftCategory);
+            }}
+            onReset={() => {
+              setDraftQuery("");
+              setDraftCategory("all");
+              setQuery("");
+              setCategory("all");
+            }}
+            className="mb-4"
+          >
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="component-filter-query">컴포넌트 검색</Label>
+              <Input
+                id="component-filter-query"
+                placeholder="컴포넌트 검색"
+                value={draftQuery}
+                onChange={(event) => setDraftQuery(event.target.value)}
+              />
+            </div>
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="component-filter-category">분류</Label>
+              <Select value={draftCategory} onValueChange={setDraftCategory}>
+                <SelectTrigger
+                  id="component-filter-category"
+                  className="w-full"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">모든 분류</SelectItem>
+                  <SelectItem value="기본">기본</SelectItem>
+                  <SelectItem value="입력">입력</SelectItem>
+                  <SelectItem value="피드백">피드백</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </SearchFilter>
           <div className="overflow-hidden rounded-lg border bg-surface">
             <div className="flex flex-col justify-between gap-3 border-b p-5 sm:flex-row sm:items-center">
               <div>
@@ -611,157 +646,113 @@ export function UIPreview() {
                   {selected.length}개 선택
                 </p>
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <div className="relative">
-                  <Search
-                    className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    aria-label="컴포넌트 검색"
-                    className="pl-9 sm:w-52"
-                    placeholder="컴포넌트 검색"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                  />
-                </div>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger
-                    className="w-full sm:w-28"
-                    aria-label="분류 필터"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">모든 분류</SelectItem>
-                    <SelectItem value="기본">기본</SelectItem>
-                    <SelectItem value="입력">입력</SelectItem>
-                    <SelectItem value="피드백">피드백</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
-            <Table>
-              <TableCaption className="sr-only">
-                디자인 시스템의 컴포넌트와 상태 표본
-              </TableCaption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">
-                    <Checkbox
-                      aria-label="표시된 컴포넌트 전체 선택"
-                      disabled={filtered.length === 0}
-                      checked={
-                        allSelected
-                          ? true
-                          : someSelected
-                            ? "indeterminate"
-                            : false
-                      }
-                      onCheckedChange={(checked) =>
-                        setSelected(
-                          checked
-                            ? Array.from(
-                                new Set([
-                                  ...selected,
-                                  ...filtered.map((item) => item.name),
-                                ]),
-                              )
-                            : selected.filter(
-                                (name) =>
-                                  !filtered.some((item) => item.name === name),
-                              ),
-                        )
-                      }
-                    />
-                  </TableHead>
-                  <TableHead>컴포넌트</TableHead>
-                  <TableHead>분류</TableHead>
-                  <TableHead>기본 규격</TableHead>
-                  <TableHead>상태 표본</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((item) => (
-                  <TableRow
-                    key={item.name}
-                    data-state={
-                      selected.includes(item.name) ? "selected" : undefined
-                    }
-                  >
-                    <TableCell>
-                      <Checkbox
-                        aria-label={`${item.name} 선택`}
-                        checked={selected.includes(item.name)}
-                        onCheckedChange={(checked) =>
-                          setSelected(
-                            checked
-                              ? [...selected, item.name]
-                              : selected.filter((name) => name !== item.name),
-                          )
-                        }
-                      />
-                    </TableCell>
-                    <TableCell>
+            <div className="flex flex-wrap gap-4 border-b p-4">
+              <Label className="flex items-center gap-2">
+                <Checkbox
+                  checked={showRowNumber}
+                  onCheckedChange={(checked) =>
+                    setShowRowNumber(checked === true)
+                  }
+                />
+                No 표시
+              </Label>
+              <Label className="flex items-center gap-2">
+                <Checkbox
+                  checked={hasRowSelection}
+                  onCheckedChange={(checked) =>
+                    setHasRowSelection(checked === true)
+                  }
+                />
+                체크박스 표시
+              </Label>
+            </div>
+            <DataTable
+              data={filtered}
+              caption="디자인 시스템의 컴포넌트와 상태 표본"
+              getRowId={(item) => item.name}
+              getRowLabel={(item) => item.name}
+              showRowNumber={showRowNumber}
+              {...(hasRowSelection
+                ? {
+                    hasRowSelection: true,
+                    selectedRowIds: selected,
+                    onSelectionChange: setSelected,
+                  }
+                : { hasRowSelection: false })}
+              columns={[
+                {
+                  id: "name",
+                  header: "컴포넌트",
+                  cell: (item) => (
+                    <>
                       <p className="font-medium">{item.name}</p>
                       <p className="text-description text-muted-foreground">
                         {item.description}
                       </p>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {item.category}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground tabular-nums">
-                      {item.spec}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          item.status === "완료"
-                            ? "success"
-                            : item.status === "확인 필요"
-                              ? "warning"
-                              : item.status === "오류 예시"
-                                ? "destructive"
-                                : item.status === "안내"
-                                  ? "info"
-                                  : "secondary"
-                        }
-                      >
-                        {item.status}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {filtered.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      <div className="py-10 text-center">
-                        <Inbox
-                          className="mx-auto mb-3 size-6 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <p className="font-medium">검색 결과가 없습니다</p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          검색어나 분류를 변경해 주세요.
-                        </p>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="mt-4"
-                          onClick={() => {
-                            setQuery("");
-                            setCategory("all");
-                          }}
-                        >
-                          필터 초기화
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                    </>
+                  ),
+                },
+                {
+                  id: "category",
+                  header: "분류",
+                  cell: (item) => item.category,
+                  cellClassName: "text-muted-foreground",
+                },
+                {
+                  id: "spec",
+                  header: "기본 규격",
+                  cell: (item) => item.spec,
+                  cellClassName: "text-muted-foreground tabular-nums",
+                },
+                {
+                  id: "status",
+                  header: "상태 표본",
+                  cell: (item) => (
+                    <Badge
+                      variant={
+                        item.status === "완료"
+                          ? "success"
+                          : item.status === "확인 필요"
+                            ? "warning"
+                            : item.status === "오류 예시"
+                              ? "destructive"
+                              : item.status === "안내"
+                                ? "info"
+                                : "secondary"
+                      }
+                    >
+                      {item.status}
+                    </Badge>
+                  ),
+                },
+              ]}
+              emptyMessage={
+                <div className="py-10 text-center">
+                  <Inbox
+                    className="mx-auto mb-3 size-6 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <p className="font-medium">검색 결과가 없습니다</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    검색어나 분류를 변경해 주세요.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-4"
+                    onClick={() => {
+                      setQuery("");
+                      setCategory("all");
+                      setDraftQuery("");
+                      setDraftCategory("all");
+                    }}
+                  >
+                    필터 초기화
+                  </Button>
+                </div>
+              }
+            />
           </div>
         </Section>
 
@@ -830,6 +821,15 @@ export function UIPreview() {
               </CardContent>
             </Card>
           </div>
+        </Section>
+
+        <Section
+          id="split-layout"
+          number="07"
+          title="분할 레이아웃"
+          description="데스크톱에서는 너비를 조절하고, 모바일에서는 지정한 영역을 상단 또는 하단에 고정합니다."
+        >
+          <SplitLayoutPreview />
         </Section>
 
         <footer className="flex flex-wrap justify-between gap-2 border-t pt-5 text-description text-muted-foreground">
