@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { SplitLayout } from "@/components/shared/SplitLayout";
+import {
+  SplitLayout,
+  type SplitLayoutProps,
+} from "@/components/shared/SplitLayout";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import {
@@ -16,6 +19,8 @@ import { Textarea } from "@/components/ui/Textarea";
 export function SplitLayoutPreview() {
   const [isLeftSticky, setIsLeftSticky] = useState(true);
   const [isTopSticky, setIsTopSticky] = useState(true);
+  const [expandedPanel, setExpandedPanel] =
+    useState<SplitLayoutProps["expandedPanel"]>(null);
 
   return (
     <div className="space-y-4">
@@ -51,6 +56,8 @@ export function SplitLayoutPreview() {
         드래그하거나 안쪽 화살표로 분할 위치를 조절할 수 있습니다.
       </p>
       <SplitLayout
+        expandedPanel={expandedPanel}
+        onExpandedPanelChange={setExpandedPanel}
         leftLabel="목록 영역"
         rightLabel="상세 영역"
         mobileStickyPanel={isLeftSticky ? "left" : "right"}

@@ -150,6 +150,7 @@ PC 왼쪽 사이드바는 헤더 아래에 고정되고 현재 영역의 세부 
 상단 기본 오프셋은 공통 헤더 높이, 하단은 기기 안전 영역이며 `mobileStickyOffset`(px)으로 재정의할 수 있습니다.
 sticky를 사용할 때는 상위 요소의 `overflow: hidden/auto`가 스크롤 기준을 바꿀 수 있으므로 페이지 스크롤 구조를 유지합니다.
 `leftLabel`, `rightLabel`로 영역과 조작 버튼의 접근 가능한 이름을 지정합니다.
+화면에서 패널을 직접 열어야 할 때는 `expandedPanel`과 `onExpandedPanelChange`를 함께 사용합니다. `null`로 설정하면 직전 분할 비율로 돌아갑니다.
 
 - 키보드 포커스를 제거하지 않습니다. 기본 컨트롤은 2px focus-visible Ring을 사용합니다.
 - Disabled는 실제 `disabled` 속성을 사용하고 Read-only와 구분합니다.
