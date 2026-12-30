@@ -24,6 +24,8 @@ export interface SplitLayoutProps {
   mobileStickyPanel?: "left" | "right";
   mobileStickyPosition?: "top" | "bottom";
   mobileStickyOffset?: number;
+  expandedPanel?: ExpandedPanel;
+  onExpandedPanelChange?: (panel: ExpandedPanel) => void;
   className?: string;
 }
 
@@ -43,6 +45,8 @@ export function SplitLayout({
   mobileStickyPanel = "left",
   mobileStickyPosition = "top",
   mobileStickyOffset,
+  expandedPanel: controlledExpandedPanel,
+  onExpandedPanelChange,
   className,
 }: SplitLayoutProps) {
   const id = useId();
@@ -54,7 +58,12 @@ export function SplitLayout({
     clampRatio(initialLeftRatio, 0),
   );
   const [containerWidth, setContainerWidth] = useState(0);
-  const [expandedPanel, setExpandedPanel] = useState<ExpandedPanel>(null);
+  const [internalExpandedPanel, setInternalExpandedPanel] =
+    useState<ExpandedPanel>(null);
+  const expandedPanel =
+    controlledExpandedPanel === undefined
+      ? internalExpandedPanel
+      : controlledExpandedPanel;
   const [isDragging, setIsDragging] = useState(false);
   const availableWidth = Math.max(0, containerWidth - DIVIDER_WIDTH);
   // 공간이 부족하면 양쪽을 50%로 유지하고, 충분하면 최소 너비를 보장합니다.
@@ -69,6 +78,11 @@ export function SplitLayout({
       : expandedPanel === "right"
         ? 0
         : effectiveRatio;
+
+  function setExpandedPanel(panel: ExpandedPanel) {
+    if (controlledExpandedPanel === undefined) setInternalExpandedPanel(panel);
+    onExpandedPanelChange?.(panel);
+  }
 
   function handleMoveDivider(direction: "left" | "right") {
     // 끝에 있는 바의 안쪽 화살표는 직전 분할 비율로 돌아갑니다.

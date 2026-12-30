@@ -54,7 +54,7 @@ pnpm을 사용하며 다른 패키지 매니저의 lockfile을 생성하지 않�
 | 콜백 Props         | camelCase        | `on` + 동작                         | `onSubmit`, `onClose`                     |
 | 훅 파일·함수       | camelCase        | `use` 접두사 필수                   | `useEmployeeList.ts`, `useSidebar`        |
 | 유틸리티 파일      | kebab-case       | 기능 중심 이름, 함수명은 camelCase  | `format-date.ts` → `formatDate`           |
-| 타입·상수 파일     | kebab-case       | 도메인·역할 중심 이름               | `employee.ts`, `pagination.ts`            |
+| 상수 파일          | kebab-case       | 도메인·역할 중심 이름               | `navigation.ts`, `pagination.ts`          |
 | URL 경로           | kebab-case       | 소문자                              | `/ui-preview`, `/leave-requests`          |
 
 ### 기존 파일과 프레임워크 예외
@@ -105,23 +105,23 @@ export function EmployeeTable({ isLoading, onRefresh }: EmployeeTableProps) {
 
 ## 4. 폴더 구조와 컴포넌트 책임
 
-| 위치                                         | 역할                                         |
-| -------------------------------------------- | -------------------------------------------- |
-| `src/app/`                                   | 라우팅, 페이지 진입점, 레이아웃, 전역 스타일 |
-| `src/app/(auth)/`                            | 인증 화면용 라우트 그룹                      |
-| `src/app/(portal)/`                          | EMS·LMS·DWR 포털 화면용 라우트 그룹          |
-| `src/components/ui/`                         | 도메인에 독립적인 기본 shadcn UI             |
-| `src/components/layout/`                     | 공통 Sidebar·Header 등 레이아웃 구성 요소    |
-| `src/components/shared/`                     | 여러 도메인에서 실제로 공유하는 복합 UI      |
-| `src/features/auth/`, `ems/`, `lms/`, `dwr/` | 각 도메인에 속한 기능·컴포넌트               |
-| `src/hooks/`                                 | 여러 기능에서 재사용하는 공통 훅             |
-| `src/lib/`                                   | 라이브러리 연동 설정과 공통 유틸리티         |
-| `src/providers/`                             | 필요한 전역 Provider 구성                    |
-| `src/constants/`                             | 공통 고정값                                  |
-| `src/types/`                                 | 여러 기능이 공유하는 타입                    |
+| 위치                                         | 역할                                               |
+| -------------------------------------------- | -------------------------------------------------- |
+| `src/app/`                                   | 라우팅, 페이지 진입점, 레이아웃, 전역 스타일       |
+| `src/app/(auth)/`                            | 인증 화면용 라우트 그룹                            |
+| `src/app/(portal)/`                          | EMS·LMS·DWR 포털 화면용 라우트 그룹                |
+| `src/components/ui/`                         | 도메인에 독립적인 기본 shadcn UI                   |
+| `src/components/layout/`                     | 공통 Sidebar·Header 등 레이아웃 구성 요소          |
+| `src/components/shared/`                     | 여러 도메인에서 실제로 공유하는 복합 UI            |
+| `src/features/auth/`, `ems/`, `lms/`, `dwr/` | 각 도메인에 속한 기능·컴포넌트                     |
+| `src/hooks/`                                 | 여러 기능에서 재사용하는 공통 훅                   |
+| `src/lib/`                                   | 라이브러리 연동 설정과 공통 유틸리티               |
+| `src/providers/`                             | 필요한 전역 Provider 구성                          |
+| `src/constants/`                             | 공통 고정값                                        |
+| `src/types/`                                 | 공통 API 타입과 여러 컴포넌트에서 공유하는 UI 타입 |
 
 - 기존 폴더 구조를 유지하고, 필요하지 않은 하위 폴더를 미리 만들지 않는다.
-- 한 기능에만 필요한 타입·훅·상수는 해당 기능 가까이에 둔다. 처음부터 전역 폴더로 옮기지 않는다.
+- 한 기능에만 필요한 훅·상수는 해당 기능 가까이에 둔다. 타입 위치는 5-1의 기준을 따른다.
 - 단일 파일을 우선하고 실제로 관련 파일이 늘어날 때 폴더로 나눈다.
 - `components/ui`는 API 호출이나 도메인 업무 처리를 포함하지 않는다.
 - shadcn의 구성 요소와 props를 활용하고 단순한 스타일 적용을 위한 래퍼를 만들지 않는다.
@@ -137,6 +137,19 @@ export function EmployeeTable({ isLoading, onRefresh }: EmployeeTableProps) {
 - 폼 입력과 화면 토글 등 로컬 상태는 우선 React 기본 상태로 처리한다.
 - 요청 범위에 없는 API Client, 인증·권한 처리, 전역 상태, Provider를 미리 구현하지 않는다.
 - 기존 API·인증·권한·라우팅·비즈니스 로직은 요청 범위 안에서 필요한 부분만 수정한다.
+
+### 5-1. 타입별 관리 위치
+
+| 타입 종류      | 관리 위치                            | 예시                       |
+| -------------- | ------------------------------------ | -------------------------- |
+| 훅 전용 타입   | 해당 훅 파일 내부                    | `UseEmployeeSearchOptions` |
+| 컴포넌트 Props | 해당 컴포넌트 파일 내부              | `EmployeeTableProps`       |
+| 공통 API 타입  | `src/types/`                         | `ApiResponse<T>`           |
+| 공통 UI 타입   | 해당 공통 컴포넌트 또는 `src/types/` | `SelectOption`             |
+
+- 기능별 API 요청·응답, 도메인 데이터, 폼 입력·검증 타입은 해당 기능을 처리하는 훅 파일에 둔다.
+- 기능 내에서 공유하는 타입은 관련 훅에서 필요한 것만 Named Export하고 사용하는 쪽에서 `import type`으로 가져온다. 컴포넌트에만 필요한 표시용 타입은 해당 컴포넌트에 둔다.
+- 폼 입력값과 API 요청의 구조가 같으면 훅의 요청 타입을 재사용한다.
 
 ## 6. 스타일링 규칙
 
