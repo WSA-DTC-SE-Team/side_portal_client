@@ -1,0 +1,199 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Pretendard";
+  src: url("/fonts/pretendard/PretendardVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --background: #f8f9fc;
+  --surface: #ffffff;
+  --foreground: #1f2937;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --primary: #5f60e9;
+  --primary-hover: #4f46e5;
+  --primary-active: #4338ca;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eef2ff;
+  --primary-soft-foreground: #4f46e5;
+  --secondary: #f1f2f6;
+  --secondary-foreground: #475467;
+  --secondary-hover: #e7e9f0;
+  --muted: #f4f5f8;
+  --muted-foreground: #6b7280;
+  --accent: var(--primary-soft);
+  --accent-foreground: var(--primary-soft-foreground);
+  --hover: #f0f1f5;
+  --active: var(--primary-soft);
+  --disabled: #eef0f4;
+  --disabled-foreground: #858c99;
+  --border: #e5e7eb;
+  --input: #d1d5de;
+  --ring: var(--primary);
+  --success: #16a34a;
+  --success-soft: #edf9f0;
+  --success-foreground: #15803d;
+  --warning: #d97706;
+  --warning-soft: #fff7e6;
+  --warning-foreground: #92400e;
+  --destructive: #dc2626;
+  --destructive-hover: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fef2f2;
+  --destructive-soft-foreground: #b91c1c;
+  --info: #2563eb;
+  --info-soft: #eff6ff;
+  --info-foreground: #1d4ed8;
+  --overlay: rgb(17 24 39 / 35%);
+  --sidebar: #f7f7f5;
+  --sidebar-foreground: #62635f;
+  --sidebar-accent: #ececea;
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --radius: 0.5rem;
+  --space-unit: 0.25rem;
+  --sidebar-width: 15rem;
+  --sidebar-width-icon: 4rem;
+  --header-height: 3.5rem;
+  --page-padding: 1.5rem;
+  --section-gap: 2rem;
+  --card-padding: 1.5rem;
+  --field-gap: 1rem;
+  --control-height: 2.25rem;
+  --table-row-height: 3rem;
+  --elevation-popover: 0 4px 16px rgb(31 41 55 / 7%);
+  --elevation-dialog: 0 16px 48px rgb(31 41 55 / 12%);
+}
+
+@theme inline {
+  --font-sans:
+    "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-foreground: var(--info-foreground);
+  --color-overlay: var(--overlay);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --spacing: var(--space-unit);
+  --spacing-page: var(--page-padding);
+  --spacing-section: var(--section-gap);
+  --spacing-card: var(--card-padding);
+  --spacing-field: var(--field-gap);
+  --spacing-control: var(--control-height);
+  --spacing-row: var(--table-row-height);
+  --spacing-header: var(--header-height);
+  --shadow-popover: var(--elevation-popover);
+  --shadow-dialog: var(--elevation-dialog);
+  --text-page-title: 1.5rem;
+  --text-page-title--line-height: 2rem;
+  --text-page-title--font-weight: 600;
+  --text-section-title: 1.125rem;
+  --text-section-title--line-height: 1.75rem;
+  --text-section-title--font-weight: 600;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+  --text-table-head: 0.75rem;
+  --text-table-head--line-height: 1.125rem;
+  --text-table-head--font-weight: 500;
+  --text-table-cell: 0.875rem;
+  --text-table-cell--line-height: 1.25rem;
+  --text-table-cell--font-weight: 400;
+  --text-field-label: 0.875rem;
+  --text-field-label--line-height: 1.25rem;
+  --text-field-label--font-weight: 500;
+  --text-description: 0.75rem;
+  --text-description--line-height: 1.25rem;
+  --text-description--font-weight: 400;
+  --text-validation: 0.75rem;
+  --text-validation--line-height: 1.25rem;
+  --text-validation--font-weight: 400;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-body text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--primary-soft-foreground);
+  }
+}
+
+@media (width < 1024px) {
+  :root {
+    --page-padding: 1rem;
+    --section-gap: 1.5rem;
+    --card-padding: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
