@@ -1,10 +1,5 @@
-import { MenuPlaceholder } from "@/components/layout/MenuPlaceholder";
+import { LeaveGrantsClient } from "@/app/(portal)/lms/grants/(client)/LeaveGrantsClient";
 
 export default function Page() {
-  return (
-    <MenuPlaceholder
-      title="연차 발생 관리"
-      description="사원별 연차 발생 내역을 확인하고 관리하세요."
-    />
-  );
+  return <LeaveGrantsClient />;
 }
