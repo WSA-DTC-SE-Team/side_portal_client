@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "@/app/globals.css";
+import { ErrorToaster } from "@/components/shared/ErrorToaster";
 import { QueryProvider } from "@/providers/QueryProvider";
 
 
@@ -13,7 +14,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko">
       <QueryProvider>
-        <body>{children}</body>
+        <body>
+          {children}
+          <ErrorToaster />
+        </body>
       </QueryProvider>
     </html>
   );

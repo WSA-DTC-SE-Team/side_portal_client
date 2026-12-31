@@ -2,13 +2,19 @@
 
 import {
     isServer,
+    MutationCache,
+    QueryCache,
     QueryClient,
     QueryClientProvider,
 } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { notifyError } from "@/hooks/useErrorToastStore";
 
 function createQueryClient() {
     return new QueryClient({
+        // 화면 테스트용: 모든 조회·저장 오류를 공용 오류 알림으로 띄웁니다.
+        queryCache: new QueryCache({ onError: notifyError }),
+        mutationCache: new MutationCache({ onError: notifyError }),
         defaultOptions: {
             queries: {
                 staleTime: 60_000,
