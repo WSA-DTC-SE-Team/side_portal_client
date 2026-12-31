@@ -1,6 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { isAxiosError } from "axios";
+import {
+  useApproveLeave,
+  useLeaveApprovalDetail,
+  useLeaveApprovals,
+  useRejectLeave,
+  type LeaveApprovalItem,
+  type LeaveApprovalStatus,
+} from "@/app/(portal)/lms/approvals/(hooks)/useApprovals";
+import type { LeaveType } from "@/app/(portal)/lms/overview/(hooks)/useLeaveOverview";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/shared/DataTable";
 import { SplitLayout } from "@/components/shared/SplitLayout";
@@ -9,162 +19,209 @@ import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 
-const FILTERS = ["대기", "승인", "반려", "전체"] as const;
-type ApprovalFilter = (typeof FILTERS)[number];
-type ApprovalStatus = Exclude<ApprovalFilter, "전체">;
+// 탭 라벨과 API 상태값을 연결합니다. 전체는 상태 필터 없이 조회합니다.
+const FILTERS = [
+  { label: "대기", status: "PENDING" },
+  { label: "승인", status: "APPROVED" },
+  { label: "반려", status: "REJECTED" },
+  { label: "전체", status: undefined },
+] as const satisfies readonly {
+  label: string;
+  status?: LeaveApprovalStatus;
+}[];
+type ApprovalFilter = (typeof FILTERS)[number]["label"];
 
-interface LeaveApproval {
-  id: string;
-  requestedOn: string;
-  employeeName: string;
-  grade: string;
-  period: string;
-  leaveType: string;
-  days: number;
-  remainingDays: number;
-  reason: string;
-  status: ApprovalStatus;
-  rejectionReason?: string;
-}
+const STATUS_LABELS = {
+  PENDING: "대기",
+  APPROVED: "승인",
+  REJECTED: "반려",
+  CANCELLED: "취소",
+} satisfies Record<LeaveApprovalStatus, string>;
 
 const STATUS_VARIANTS = {
-  대기: "warning",
-  승인: "success",
-  반려: "destructive",
-} as const;
+  PENDING: "warning",
+  APPROVED: "success",
+  REJECTED: "destructive",
+  CANCELLED: "secondary",
+} as const satisfies Record<LeaveApprovalStatus, string>;
 
-// 화면 동작을 확인하기 위한 샘플이며, 처리 결과는 현재 화면에서만 유지됩니다.
-const SAMPLE_APPROVALS: LeaveApproval[] = [
-  {
-    id: "1",
-    requestedOn: "12-21",
-    employeeName: "김민지",
-    grade: "대리",
-    period: "12-30 ~ 12-31",
-    leaveType: "연차",
-    days: 2,
-    remainingDays: 8,
-    reason: "가족 일정",
-    status: "대기",
-  },
-  {
-    id: "2",
-    requestedOn: "12-22",
-    employeeName: "이준호",
-    grade: "사원",
-    period: "12-30",
-    leaveType: "오후 반차",
-    days: 0.5,
-    remainingDays: 12,
-    reason: "개인 일정",
-    status: "대기",
-  },
-];
+const LEAVE_TYPE_LABELS = {
+  FULL: "연차",
+  AM: "오전 반차",
+  PM: "오후 반차",
+} satisfies Record<LeaveType, string>;
+
+// "2026-12-30" → "12-30"
+function formatMonthDay(date: string) {
+  return date.slice(5, 10);
+}
+
+function formatPeriod(startDate: string, endDate: string, isShort = false) {
+  const format = isShort ? formatMonthDay : (date: string) => date;
+  return startDate === endDate
+    ? format(startDate)
+    : `${format(startDate)} ~ ${format(endDate)}`;
+}
+
+function getDecisionErrorMessage(error: unknown, fallback: string) {
+  // 본인 신청 반려처럼 서버가 거절 이유를 내려주면 그대로 보여줍니다.
+  if (isAxiosError<{ message?: string }>(error)) {
+    if (error.response?.status === 403) return "결재할 권한이 없습니다.";
+    if (error.response?.data?.message) return error.response.data.message;
+  }
+  return fallback;
+}
 
 export function LeaveApprovalsClient() {
-  const [approvals, setApprovals] = useState(SAMPLE_APPROVALS);
   const [filter, setFilter] = useState<ApprovalFilter>("대기");
-  const [selectedId, setSelectedId] = useState<string | null>(
-    SAMPLE_APPROVALS[0].id,
-  );
+  const [page, setPage] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
+  const [actionError, setActionError] = useState("");
 
-  const pendingCount = approvals.filter(
-    ({ status }) => status === "대기",
-  ).length;
-  const visibleApprovals = approvals.filter(
-    ({ status }) => filter === "전체" || filter === status,
-  );
-  const selectedApproval = approvals.find(({ id }) => id === selectedId);
-  const isPending = selectedApproval?.status === "대기";
+  const status = FILTERS.find(({ label }) => label === filter)?.status;
+  const approvalsQuery = useLeaveApprovals({ status, page });
+  const detailQuery = useLeaveApprovalDetail(selectedId);
+  const approveLeave = useApproveLeave();
+  const rejectLeave = useRejectLeave();
 
-  const columns: DataTableColumn<LeaveApproval>[] = [
+  const result = approvalsQuery.data;
+  const approvals = result?.items ?? [];
+  const totalPages = result
+    ? Math.ceil(result.totalElements / Math.max(result.size, 1))
+    : 0;
+  const selectedApproval = detailQuery.data;
+  const isPending = selectedApproval?.status === "PENDING";
+  const isDeciding = approveLeave.isPending || rejectLeave.isPending;
+
+  const columns: DataTableColumn<LeaveApprovalItem>[] = [
     {
-      id: "requestedOn",
+      id: "createdAt",
       header: "신청일",
-      cell: ({ requestedOn }) => requestedOn,
+      cell: ({ createdAt }) => formatMonthDay(createdAt),
     },
     {
       id: "employeeName",
       header: "신청자",
-      cell: ({ id, employeeName }) => (
+      cell: ({ requestId, employeeName }) => (
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          aria-pressed={id === selectedApproval?.id}
+          aria-pressed={requestId === selectedId}
           className="-mx-2 px-2 aria-pressed:bg-primary-soft aria-pressed:text-primary-soft-foreground"
-          onClick={() => handleSelectApproval(id)}
+          onClick={() => handleSelectApproval(requestId)}
         >
           {employeeName}
         </Button>
       ),
     },
-    { id: "period", header: "기간", cell: ({ period }) => period },
-    { id: "leaveType", header: "종류", cell: ({ leaveType }) => leaveType },
+    {
+      id: "period",
+      header: "기간",
+      cell: ({ startDate, endDate }) => formatPeriod(startDate, endDate, true),
+    },
+    {
+      id: "leaveType",
+      header: "종류",
+      cell: ({ leaveType }) => LEAVE_TYPE_LABELS[leaveType],
+    },
     { id: "days", header: "일수", cell: ({ days }) => days },
     {
       id: "remainingDays",
       header: "잔여",
       cell: ({ remainingDays }) => remainingDays,
     },
+    {
+      id: "status",
+      header: "상태",
+      cell: ({ status }) => (
+        <Badge variant={STATUS_VARIANTS[status]}>{STATUS_LABELS[status]}</Badge>
+      ),
+    },
   ];
 
-  function handleSelectApproval(id: string) {
-    if (id === selectedApproval?.id) return;
-    setSelectedId(id);
+  function resetDecisionForm() {
     setRejectionReason("");
+    setActionError("");
+  }
+
+  function handleSelectApproval(requestId: string) {
+    if (requestId === selectedId) return;
+    setSelectedId(requestId);
+    resetDecisionForm();
   }
 
   function handleChangeFilter(nextFilter: ApprovalFilter) {
     if (nextFilter === filter) return;
     setFilter(nextFilter);
+    setPage(0);
     setSelectedId(null);
-    setRejectionReason("");
+    resetDecisionForm();
   }
 
-  function handleDecision(status: Exclude<ApprovalStatus, "대기">) {
+  function handleApprove() {
+    if (!selectedApproval || !isPending || isDeciding) return;
+    const { requestId, employeeName } = selectedApproval;
+
+    setActionError("");
+    approveLeave.mutate(requestId, {
+      onSuccess: () => {
+        resetDecisionForm();
+        setStatusMessage(`${employeeName}님의 연차 신청을 승인했습니다.`);
+      },
+      onError: (error) =>
+        setActionError(
+          getDecisionErrorMessage(error, "연차 신청을 승인하지 못했습니다."),
+        ),
+    });
+  }
+
+  function handleReject() {
     const reason = rejectionReason.trim();
-    if (!selectedApproval || !isPending || (status === "반려" && !reason))
-      return;
+    if (!selectedApproval || !isPending || !reason || isDeciding) return;
+    const { requestId, employeeName } = selectedApproval;
 
-    setApprovals((currentApprovals) =>
-      currentApprovals.map((approval) =>
-        approval.id === selectedApproval.id
-          ? {
-              ...approval,
-              status,
-              rejectionReason: status === "반려" ? reason : undefined,
-            }
-          : approval,
-      ),
-    );
-    setRejectionReason("");
-    setStatusMessage(
-      `${selectedApproval.employeeName}님의 샘플 신청을 ${status}했습니다.`,
+    setActionError("");
+    rejectLeave.mutate(
+      { requestId, rejectionReason: reason },
+      {
+        onSuccess: () => {
+          resetDecisionForm();
+          setStatusMessage(`${employeeName}님의 연차 신청을 반려했습니다.`);
+        },
+        onError: (error) =>
+          setActionError(
+            getDecisionErrorMessage(error, "연차 신청을 반려하지 못했습니다."),
+          ),
+      },
     );
   }
 
-  const remainingDaysAfterApproval =
-    selectedApproval && selectedApproval.remainingDays - selectedApproval.days;
   const detailFields = selectedApproval && [
     {
       label: "신청자",
-      value: `${selectedApproval.employeeName} · ${selectedApproval.grade}`,
+      value: [selectedApproval.employeeName, selectedApproval.positionName]
+        .filter(Boolean)
+        .join(" · "),
     },
+    { label: "부서", value: selectedApproval.departmentName },
     {
       label: "기간",
-      value: `${selectedApproval.period} (${selectedApproval.days}일)`,
+      value: `${formatPeriod(selectedApproval.startDate, selectedApproval.endDate)} (${selectedApproval.days}일)`,
     },
-    { label: "종류", value: selectedApproval.leaveType },
+    { label: "종류", value: LEAVE_TYPE_LABELS[selectedApproval.leaveType] },
     { label: "사유", value: selectedApproval.reason },
     {
       label: "잔여 연차",
       value: isPending
-        ? `${selectedApproval.remainingDays}일 → 승인 시 ${remainingDaysAfterApproval}일`
-        : `${selectedApproval.status === "승인" ? remainingDaysAfterApproval : selectedApproval.remainingDays}일`,
+        ? `${selectedApproval.remainingDays}일 → 승인 시 ${selectedApproval.remainingDaysAfterApproval}일`
+        : `${selectedApproval.remainingDays}일`,
     },
+    ...(selectedApproval.approverName
+      ? [{ label: "결재자", value: selectedApproval.approverName }]
+      : []),
   ];
 
   return (
@@ -181,25 +238,76 @@ export function LeaveApprovalsClient() {
               aria-label="신청 상태 필터"
               className="flex flex-wrap gap-2 border-b p-card"
             >
-              {FILTERS.map((option) => (
+              {FILTERS.map(({ label }) => (
                 <Button
-                  key={option}
+                  key={label}
                   type="button"
-                  variant={filter === option ? "default" : "outline"}
-                  aria-pressed={filter === option}
-                  onClick={() => handleChangeFilter(option)}
+                  variant={filter === label ? "default" : "outline"}
+                  aria-pressed={filter === label}
+                  onClick={() => handleChangeFilter(label)}
                 >
-                  {option === "대기" ? `대기 ${pendingCount}` : option}
+                  {/* pendingCount는 탭·페이지와 무관한 전체 대기 건수라 어느 탭의 응답이든 그대로 씁니다. */}
+                  {label === "대기" && result
+                    ? `대기 ${result.pendingCount}`
+                    : label}
                 </Button>
               ))}
             </div>
             <DataTable
               caption="연차 신청 목록"
               columns={columns}
-              data={visibleApprovals}
-              getRowId={({ id }) => id}
-              emptyMessage="해당 상태의 연차 신청이 없습니다."
+              data={approvals}
+              getRowId={({ requestId }) => requestId}
+              emptyMessage={
+                approvalsQuery.isPending ? (
+                  <span role="status">연차 신청 목록을 불러오는 중입니다.</span>
+                ) : approvalsQuery.isError ? (
+                  <div className="space-y-2">
+                    <p role="alert">연차 신청 목록을 불러오지 못했습니다.</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={approvalsQuery.isFetching}
+                      onClick={() => void approvalsQuery.refetch()}
+                    >
+                      다시 시도
+                    </Button>
+                  </div>
+                ) : (
+                  "해당 상태의 연차 신청이 없습니다."
+                )
+              }
             />
+            {(page > 0 || totalPages > 1) && (
+              <nav
+                aria-label="연차 신청 목록 페이지"
+                className="flex flex-wrap items-center justify-end gap-2 p-card"
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={page === 0 || approvalsQuery.isPlaceholderData}
+                  onClick={() => setPage(page - 1)}
+                >
+                  이전
+                </Button>
+                {result && (
+                  <span role="status" className="text-description tabular-nums">
+                    {result.page + 1} / {totalPages}
+                  </span>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={
+                    page + 1 >= totalPages || approvalsQuery.isPlaceholderData
+                  }
+                  onClick={() => setPage(page + 1)}
+                >
+                  다음
+                </Button>
+              </nav>
+            )}
           </>
         }
         right={
@@ -208,25 +316,43 @@ export function LeaveApprovalsClient() {
               <h2 className="text-section-title">신청 상세</h2>
               {selectedApproval && (
                 <Badge variant={STATUS_VARIANTS[selectedApproval.status]}>
-                  {selectedApproval.status}
+                  {STATUS_LABELS[selectedApproval.status]}
                 </Badge>
               )}
             </div>
-            {detailFields ? (
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-                {detailFields.map(({ label, value }) => (
-                  <div key={label} className="contents">
-                    <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="wrap-break-word">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
+            {selectedId == null ? (
               <p className="text-muted-foreground">
-                {visibleApprovals.length > 0
+                {approvals.length > 0
                   ? "목록에서 신청을 선택하세요."
                   : "확인할 신청이 없습니다."}
               </p>
+            ) : detailQuery.isPending ? (
+              <p role="status" className="text-muted-foreground">
+                신청 상세를 불러오는 중입니다.
+              </p>
+            ) : detailQuery.isError ? (
+              <div className="space-y-2">
+                <p role="alert">신청 상세를 불러오지 못했습니다.</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={detailQuery.isFetching}
+                  onClick={() => void detailQuery.refetch()}
+                >
+                  다시 시도
+                </Button>
+              </div>
+            ) : (
+              detailFields && (
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+                  {detailFields.map(({ label, value }) => (
+                    <div key={label} className="contents">
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="wrap-break-word">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )
             )}
             {isPending && (
               <div className="space-y-2">
@@ -237,6 +363,7 @@ export function LeaveApprovalsClient() {
                   id="leave-rejection-reason"
                   rows={3}
                   value={rejectionReason}
+                  disabled={isDeciding}
                   onChange={(event) => setRejectionReason(event.target.value)}
                 />
               </div>
@@ -249,22 +376,27 @@ export function LeaveApprovalsClient() {
                 </dd>
               </dl>
             )}
+            {actionError && (
+              <p role="alert" className="text-validation text-destructive">
+                {actionError}
+              </p>
+            )}
             {selectedApproval && (
               <div className="flex flex-wrap justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={!isPending || !rejectionReason.trim()}
-                  onClick={() => handleDecision("반려")}
+                  disabled={!isPending || !rejectionReason.trim() || isDeciding}
+                  onClick={handleReject}
                 >
-                  반려
+                  {rejectLeave.isPending ? "반려 중" : "반려"}
                 </Button>
                 <Button
                   type="button"
-                  disabled={!isPending}
-                  onClick={() => handleDecision("승인")}
+                  disabled={!isPending || isDeciding}
+                  onClick={handleApprove}
                 >
-                  승인
+                  {approveLeave.isPending ? "승인 중" : "승인"}
                 </Button>
               </div>
             )}
