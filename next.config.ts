@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // 내부망 주소로 접속할 때도 개발 리소스와 HMR 연결을 허용합니다.
-  allowedDevOrigins: ["192.168.20.26"],
+  allowedDevOrigins: ["192.168.20.26", "192.168.20.16"],
   agentRules: false,
   experimental: {
     agentUpgrade: false,
